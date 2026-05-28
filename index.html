@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>サイト要件ウィザード</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:       #6C63FF;
+      --accent-light: #EDE9FF;
+      --bg:           #F4F6F8;
+      --card:         #FFFFFF;
+      --text:         #1A202C;
+      --text-light:   #718096;
+      --border:       #E2E8F0;
+      --success:      #48BB78;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--accent);
+      color: white;
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+    .header h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.3px; }
+    .header p  { font-size: 0.875rem; opacity: 0.88; margin-top: 6px; }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      background: #DDD6FE;
+      height: 5px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+    .progress-label {
+      position: sticky;
+      top: 5px;
+      z-index: 99;
+      text-align: right;
+      padding: 4px 16px 0;
+      font-size: 0.7rem;
+      color: var(--text-light);
+    }
+
+    /* ── Container ── */
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px 16px 140px;
+    }
+
+    /* ── Section cards ── */
+    .section {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--border);
+      transition: border-color 0.25s;
+    }
+    .section.filled { border-color: var(--success); }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .section-num {
+      background: var(--accent);
+      color: white;
+      min-width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .section.filled .section-num { background: var(--success); }
+    .section-title { font-size: 0.95rem; font-weight: 700; }
+    .section-desc  { font-size: 0.8rem; color: var(--text-light); margin-top: 2px; }
+
+    /* ── Text inputs ── */
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      transition: border-color 0.2s;
+      background: #FAFAFA;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    textarea:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: white;
+    }
+
+    /* ── Chip (checkbox / radio) ── */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip input { display: none; }
+    .chip label {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+      background: white;
+      color: var(--text);
+    }
+    .chip label:hover { border-color: var(--accent); color: var(--accent); }
+    .chip input:checked + label {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* ── Sub label ── */
+    .sub-label {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      margin-bottom: 8px;
+      margin-top: 14px;
+    }
+    .sub-label:first-child { margin-top: 0; }
+
+    /* ── Color palettes ── */
+    .palette-group { display: flex; flex-wrap: wrap; gap: 12px; }
+    .palette-item { position: relative; }
+    .palette-item input[type="radio"] { display: none; }
+    .palette-item label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      gap: 5px;
+    }
+    .palette-swatches {
+      display: flex;
+      border-radius: 9px;
+      overflow: hidden;
+      outline: 2.5px solid transparent;
+      outline-offset: 2px;
+      transition: outline-color 0.15s;
+    }
+    .palette-item input:checked + label .palette-swatches {
+      outline-color: var(--accent);
+    }
+    .swatch { width: 34px; height: 34px; }
+    .palette-name { font-size: 0.72rem; color: var(--text-light); }
+
+    /* ── Custom colors ── */
+    .custom-colors {
+      display: flex;
+      gap: 14px;
+      margin-top: 14px;
+      align-items: flex-start;
+    }
+    .color-picker-wrap { text-align: center; }
+    .color-picker-wrap input[type="color"] {
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      padding: 2px;
+      background: white;
+    }
+    .color-picker-wrap span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    /* ── Tag suggestions ── */
+    .tag-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag-btn {
+      background: var(--accent-light);
+      color: var(--accent);
+      border: none;
+      border-radius: 16px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      font-family: inherit;
+    }
+    .tag-btn:hover { background: var(--accent); color: white; }
+
+    hr.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    /* ── Sticky footer ── */
+    .sticky-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: white;
+      border-top: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: center;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+      z-index: 200;
+    }
+    .btn-generate {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 0;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      max-width: 480px;
+      transition: background 0.2s, transform 0.1s;
+      font-family: inherit;
+    }
+    .btn-generate:hover  { background: #5B53E8; }
+    .btn-generate:active { transform: scale(0.98); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.48);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 1rem; font-weight: 700; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-light);
+      padding: 0 4px;
+    }
+    .modal-hint {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      padding: 10px 22px 0;
+    }
+    .modal-body {
+      padding: 12px 22px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .prompt-output {
+      background: #F8F9FA;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 0.85rem;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      font-family: inherit;
+    }
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .btn-copy {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 24px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .btn-copy:hover { background: #5B53E8; }
+    .btn-close-modal {
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    @media (max-width: 480px) {
+      .section { padding: 18px 16px; }
+      .swatch  { width: 28px; height: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛠️ サイト要件ウィザード</h1>
+  <p>チェックを入れるだけで、AIへの相談プロンプトが完成します</p>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+<div class="progress-label" id="progressLabel">0 / 11 項目</div>
+
+<div class="container">
+
+  <!-- 1. 概要 -->
+  <div class="section" id="sec1">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div>
+        <div class="section-title">どんなサイトにしたい？</div>
+        <div class="section-desc">一言で説明してみてください。まだぼんやりでもOK</div>
+      </div>
+    </div>
+    <textarea id="overview" placeholder="例：飲み会の割り勘を計算するアプリ&#10;例：イベントの出欠確認ができるページ&#10;例：ランダムでお題を出してくれるゲーム" rows="3" oninput="updateProgress()"></textarea>
+  </div>
+
+  <!-- 2. ジャンル -->
+  <div class="section" id="sec2">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div>
+        <div class="section-title">ジャンル</div>
+        <div class="section-desc">近いものを選んでください（複数OK）</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="checkbox" id="g1" name="genre" value="暮らし・生活系"><label for="g1">🏠 暮らし・生活</label></div>
+      <div class="chip"><input type="checkbox" id="g2" name="genre" value="便利ツール系"><label for="g2">🔧 便利ツール</label></div>
+      <div class="chip"><input type="checkbox" id="g3" name="genre" value="エンタメ・遊び系"><label for="g3">🎮 エンタメ・遊び</label></div>
+      <div class="chip"><input type="checkbox" id="g4" name="genre" value="ビジネス・仕事系"><label for="g4">💼 ビジネス・仕事</label></div>
+      <div class="chip"><input type="checkbox" id="g5" name="genre" value="学習・教育系"><label for="g5">📚 学習・教育</label></div>
+      <div class="chip"><input type="checkbox" id="g6" name="genre" value="情報発信・ポートフォリオ系"><label for="g6">📰 情報発信</label></div>
+      <div class="chip"><input type="checkbox" id="g7" name="genre" value="コミュニティ・つながり系"><label for="g7">👥 コミュニティ</label></div>
+      <div class="chip"><input type="checkbox" id="g8" name="genre" value="その他"><label for="g8">その他</label></div>
+    </div>
+  </div>
+
+  <!-- 3. 機能 -->
+  <div class="section" id="sec3">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div>
+        <div class="section-title">どんな機能がほしい？</div>
+        <div class="section-desc">あったら嬉しい機能にチェック（複数OK）</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="checkbox" id="f1" name="feature" value="計算・集計"><label for="f1">🔢 計算・集計</label></div>
+      <div class="chip"><input type="checkbox" id="f2" name="feature" value="入力フォーム・アンケート"><label for="f2">📝 フォーム</label></div>
+      <div class="chip"><input type="checkbox" id="f3" name="feature" value="タイマー・カウントダウン"><label for="f3">⏱️ タイマー</label></div>
+      <div class="chip"><input type="checkbox" id="f4" name="feature" value="リスト・チェックリスト"><label for="f4">✅ リスト管理</label></div>
+      <div class="chip"><input type="checkbox" id="f5" name="feature" value="ランダム生成・くじ引き"><label for="f5">🎲 ランダム生成</label></div>
+      <div class="chip"><input type="checkbox" id="f6" name="feature" value="検索・フィルタリング"><label for="f6">🔍 検索</label></div>
+      <div class="chip"><input type="checkbox" id="f7" name="feature" value="コンテンツ表示・切り替え"><label for="f7">🔀 表示切り替え</label></div>
+      <div class="chip"><input type="checkbox" id="f8" name="feature" value="ゲーム・インタラクティブ要素"><label for="f8">🕹️ ゲーム性</label></div>
+      <div class="chip"><input type="checkbox" id="f9" name="feature" value="シェア・URL共有"><label for="f9">🔗 シェア</label></div>
+      <div class="chip"><input type="checkbox" id="f10" name="feature" value="プロフィール・自己紹介表示"><label for="f10">👤 プロフィール</label></div>
+    </div>
+    <input type="text" id="featureOther" placeholder="その他（自由記述）" style="margin-top:12px" oninput="updateProgress()">
+  </div>
+
+  <!-- 4. ターゲット -->
+  <div class="section" id="sec4">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div>
+        <div class="section-title">ターゲット層</div>
+        <div class="section-desc">誰に使ってほしいですか？</div>
+      </div>
+    </div>
+    <div class="sub-label">年代（複数OK）</div>
+    <div class="chip-group">
+      <div class="chip"><input type="checkbox" id="a1" name="age" value="10代"><label for="a1">10代</label></div>
+      <div class="chip"><input type="checkbox" id="a2" name="age" value="20代"><label for="a2">20代</label></div>
+      <div class="chip"><input type="checkbox" id="a3" name="age" value="30代"><label for="a3">30代</label></div>
+      <div class="chip"><input type="checkbox" id="a4" name="age" value="40代"><label for="a4">40代</label></div>
+      <div class="chip"><input type="checkbox" id="a5" name="age" value="50代以上"><label for="a5">50代以上</label></div>
+      <div class="chip"><input type="checkbox" id="a6" name="age" value="年代問わず"><label for="a6">年代問わず</label></div>
+    </div>
+    <div class="sub-label">性別</div>
+    <div class="chip-group">
+      <div class="chip"><input type="radio" id="gm" name="gender" value="男性中心"><label for="gm">男性中心</label></div>
+      <div class="chip"><input type="radio" id="gf" name="gender" value="女性中心"><label for="gf">女性中心</label></div>
+      <div class="chip"><input type="radio" id="ga" name="gender" value="性別問わず" checked><label for="ga">性別問わず</label></div>
+    </div>
+  </div>
+
+  <!-- 5. トンマナ -->
+  <div class="section" id="sec5">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div>
+        <div class="section-title">雰囲気・トンマナ</div>
+        <div class="section-desc">サイトの印象・空気感（複数OK）</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="checkbox" id="t1" name="tone" value="ポップ・明るい"><label for="t1">🎨 ポップ・明るい</label></div>
+      <div class="chip"><input type="checkbox" id="t2" name="tone" value="かっこいい・スタイリッシュ"><label for="t2">😎 かっこいい</label></div>
+      <div class="chip"><input type="checkbox" id="t3" name="tone" value="かわいい・やさしい"><label for="t3">🌸 かわいい</label></div>
+      <div class="chip"><input type="checkbox" id="t4" name="tone" value="クール・落ち着いた"><label for="t4">🌊 クール</label></div>
+      <div class="chip"><input type="checkbox" id="t5" name="tone" value="ナチュラル・やわらかい"><label for="t5">🌿 ナチュラル</label></div>
+      <div class="chip"><input type="checkbox" id="t6" name="tone" value="シンプル・ミニマル"><label for="t6">⬜ シンプル</label></div>
+      <div class="chip"><input type="checkbox" id="t7" name="tone" value="高級感・上品"><label for="t7">💎 高級感</label></div>
+      <div class="chip"><input type="checkbox" id="t8" name="tone" value="レトロ・ノスタルジック"><label for="t8">📻 レトロ</label></div>
+      <div class="chip"><input type="checkbox" id="t9" name="tone" value="遊び心・バラエティ感"><label for="t9">🎪 遊び心</label></div>
+      <div class="chip"><input type="checkbox" id="t10" name="tone" value="信頼感・まじめ"><label for="t10">🏦 信頼感</label></div>
+    </div>
+  </div>
+
+  <!-- 6. 画面構成 -->
+  <div class="section" id="sec6">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div>
+        <div class="section-title">画面・ページ構成</div>
+        <div class="section-desc">何ページ？どんな画面が必要？</div>
+      </div>
+    </div>
+    <div class="sub-label">ページ数</div>
+    <div class="chip-group">
+      <div class="chip"><input type="radio" id="p1" name="pages" value="1ページ完結（シングルページ）"><label for="p1">1ページ完結</label></div>
+      <div class="chip"><input type="radio" id="p2" name="pages" value="2〜3ページ"><label for="p2">2〜3ページ</label></div>
+      <div class="chip"><input type="radio" id="p3" name="pages" value="4ページ以上"><label for="p3">4ページ以上</label></div>
+    </div>
+    <div class="sub-label">含まれる画面（複数OK）</div>
+    <div class="chip-group">
+      <div class="chip"><input type="checkbox" id="s1" name="screen" value="トップ・ホーム画面"><label for="s1">🏠 トップ</label></div>
+      <div class="chip"><input type="checkbox" id="s2" name="screen" value="入力フォーム画面"><label for="s2">📝 入力</label></div>
+      <div class="chip"><input type="checkbox" id="s3" name="screen" value="結果・出力表示画面"><label for="s3">📊 結果表示</label></div>
+      <div class="chip"><input type="checkbox" id="s4" name="screen" value="一覧・リスト画面"><label for="s4">📋 一覧</label></div>
+      <div class="chip"><input type="checkbox" id="s5" name="screen" value="詳細・説明画面"><label for="s5">🔎 詳細</label></div>
+      <div class="chip"><input type="checkbox" id="s6" name="screen" value="プロフィール・自己紹介画面"><label for="s6">👤 プロフィール</label></div>
+      <div class="chip"><input type="checkbox" id="s7" name="screen" value="設定画面"><label for="s7">⚙️ 設定</label></div>
+    </div>
+  </div>
+
+  <!-- 7. デバイス -->
+  <div class="section" id="sec7">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div>
+        <div class="section-title">デバイス優先度</div>
+        <div class="section-desc">どの端末で主に使う？</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="radio" id="d1" name="device" value="スマホ優先"><label for="d1">📱 スマホ優先</label></div>
+      <div class="chip"><input type="radio" id="d2" name="device" value="PC優先"><label for="d2">💻 PC優先</label></div>
+      <div class="chip"><input type="radio" id="d3" name="device" value="スマホ・PC両方"><label for="d3">📱💻 両方</label></div>
+    </div>
+  </div>
+
+  <!-- 8. フォント -->
+  <div class="section" id="sec8">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <div>
+        <div class="section-title">フォントの雰囲気</div>
+        <div class="section-desc">文字のイメージ</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="radio" id="fn1" name="font" value="丸くてやさしい（丸ゴシック・ポップ体）"><label for="fn1">○ 丸くてやさしい</label></div>
+      <div class="chip"><input type="radio" id="fn2" name="font" value="スタイリッシュ・細め（モダンゴシック）"><label for="fn2">| スタイリッシュ</label></div>
+      <div class="chip"><input type="radio" id="fn3" name="font" value="落ち着いた明朝系（知的・上品）"><label for="fn3">文 落ち着いた明朝</label></div>
+      <div class="chip"><input type="radio" id="fn4" name="font" value="おしゃれな英字フォント混じり"><label for="fn4">A おしゃれ英字</label></div>
+      <div class="chip"><input type="radio" id="fn5" name="font" value="こだわらない（AIにおまかせ）"><label for="fn5">おまかせ</label></div>
+    </div>
+  </div>
+
+  <!-- 9. アニメーション -->
+  <div class="section" id="sec9">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <div>
+        <div class="section-title">動き・アニメーション</div>
+        <div class="section-desc">どれくらい動きを持たせたい？</div>
+      </div>
+    </div>
+    <div class="chip-group">
+      <div class="chip"><input type="radio" id="an1" name="anim" value="なし・シンプルな静的ページ"><label for="an1">🧊 動きなし・シンプル</label></div>
+      <div class="chip"><input type="radio" id="an2" name="anim" value="ふわっとした控えめなアニメーション"><label for="an2">✨ ふわっと控えめ</label></div>
+      <div class="chip"><input type="radio" id="an3" name="anim" value="しっかり動く・インタラクティブ"><label for="an3">🚀 しっかり動く</label></div>
+    </div>
+  </div>
+
+  <!-- 10. カラー -->
+  <div class="section" id="sec10">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <div>
+        <div class="section-title">カラーパレット</div>
+        <div class="section-desc">プリセットから選ぶか、3色を自分で決めてください</div>
+      </div>
+    </div>
+    <div class="palette-group" id="paletteGroup"></div>
+    <hr class="divider">
+    <div style="font-size:0.8rem; color:var(--text-light); margin-bottom:10px">または3色を自分で指定する</div>
+    <div class="custom-colors">
+      <div class="color-picker-wrap">
+        <input type="color" id="c1" value="#6C63FF" oninput="updateProgress()">
+        <span>メイン</span>
+      </div>
+      <div class="color-picker-wrap">
+        <input type="color" id="c2" value="#FF6584" oninput="updateProgress()">
+        <span>アクセント</span>
+      </div>
+      <div class="color-picker-wrap">
+        <input type="color" id="c3" value="#F8F9FA" oninput="updateProgress()">
+        <span>背景</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. デザインイメージ -->
+  <div class="section" id="sec11">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <div>
+        <div class="section-title">デザインのイメージキーワード</div>
+        <div class="section-desc">「〇〇っぽい」という感覚でOK。下のタグをタップしても追加できます</div>
+      </div>
+    </div>
+    <input type="text" id="designKeyword" placeholder="例：メルカリっぽい、バラエティ番組感、Notionみたい" oninput="updateProgress()">
+    <div class="tag-suggestions">
+      <button class="tag-btn" onclick="addTag('メルカリっぽい')">メルカリっぽい</button>
+      <button class="tag-btn" onclick="addTag('Notionみたい')">Notionみたい</button>
+      <button class="tag-btn" onclick="addTag('LINEっぽい')">LINEっぽい</button>
+      <button class="tag-btn" onclick="addTag('Twitterっぽい')">Twitterっぽい</button>
+      <button class="tag-btn" onclick="addTag('バラエティ番組感')">バラエティ番組感</button>
+      <button class="tag-btn" onclick="addTag('無印良品っぽい')">無印良品っぽい</button>
+      <button class="tag-btn" onclick="addTag('Apple風')">Apple風</button>
+      <button class="tag-btn" onclick="addTag('ゲームアプリっぽい')">ゲームアプリっぽい</button>
+      <button class="tag-btn" onclick="addTag('おしゃれなカフェのメニュー')">おしゃれなカフェのメニュー</button>
+      <button class="tag-btn" onclick="addTag('YouTubeのサムネっぽい')">YouTubeのサムネっぽい</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Sticky footer -->
+<div class="sticky-footer">
+  <button class="btn-generate" onclick="generatePrompt()">✨ AIへの相談プロンプトを生成する</button>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📋 生成されたプロンプト</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <p class="modal-hint">このプロンプトをCodexやClaudeに貼り付けて会話を始めましょう！最後の質問に答えながら、一緒にサイトを育てていきます。</p>
+    <div class="modal-body">
+      <div class="prompt-output" id="promptOutput"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-close-modal" onclick="closeModal()">閉じる</button>
+      <button class="btn-copy" id="btnCopy" onclick="copyPrompt()">📋 コピー</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// Color palette data
+// ──────────────────────────────────────────────
+const PALETTES = [
+  { name: "ポップ",     colors: ["#FF6B6B", "#4ECDC4", "#FFFFFF"] },
+  { name: "クール",     colors: ["#2C3E50", "#3498DB", "#ECF0F1"] },
+  { name: "ナチュラル", colors: ["#A8C090", "#F5E6D3", "#5C4A37"] },
+  { name: "パステル",   colors: ["#FFB3BA", "#BAFFC9", "#BAE1FF"] },
+  { name: "モノクロ",   colors: ["#1A1A1A", "#888888", "#FFFFFF"] },
+  { name: "ビジネス",   colors: ["#003366", "#0066CC", "#F0F4F8"] },
+  { name: "サンセット", colors: ["#FF512F", "#DD2476", "#FFF0E0"] },
+  { name: "ダーク",     colors: ["#1A1A2E", "#533483", "#E94560"] },
+];
+
+// Render palettes
+(function renderPalettes() {
+  const pg = document.getElementById('paletteGroup');
+  PALETTES.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'palette-item';
+    div.innerHTML =
+      `<input type="radio" id="pal${i}" name="palette" value="${p.name}：${p.colors.join(' / ')}">` +
+      `<label for="pal${i}">` +
+        `<div class="palette-swatches">` +
+          p.colors.map(c => `<div class="swatch" style="background:${c}"></div>`).join('') +
+        `</div>` +
+        `<div class="palette-name">${p.name}</div>` +
+      `</label>`;
+    pg.appendChild(div);
+    div.querySelector('input').addEventListener('change', updateProgress);
+  });
+})();
+
+// ──────────────────────────────────────────────
+// Tag suggestions
+// ──────────────────────────────────────────────
+function addTag(tag) {
+  const input = document.getElementById('designKeyword');
+  const cur = input.value.trim();
+  input.value = cur ? (cur.endsWith('、') ? cur + tag : cur + '、' + tag) : tag;
+  updateProgress();
+  input.focus();
+}
+
+// ──────────────────────────────────────────────
+// Progress tracking
+// ──────────────────────────────────────────────
+function isFilled(id) {
+  switch(id) {
+    case 1: return !!document.getElementById('overview').value.trim();
+    case 2: return document.querySelectorAll('input[name="genre"]:checked').length > 0;
+    case 3: return document.querySelectorAll('input[name="feature"]:checked').length > 0
+                || !!document.getElementById('featureOther').value.trim();
+    case 4: return document.querySelectorAll('input[name="age"]:checked').length > 0;
+    case 5: return document.querySelectorAll('input[name="tone"]:checked').length > 0;
+    case 6: return !!document.querySelector('input[name="pages"]:checked')
+                || document.querySelectorAll('input[name="screen"]:checked').length > 0;
+    case 7: return !!document.querySelector('input[name="device"]:checked');
+    case 8: return !!document.querySelector('input[name="font"]:checked');
+    case 9: return !!document.querySelector('input[name="anim"]:checked');
+    case 10: return !!document.querySelector('input[name="palette"]:checked');
+    case 11: return !!document.getElementById('designKeyword').value.trim();
+    default: return false;
+  }
+}
+
+function updateProgress() {
+  let count = 0;
+  for (let i = 1; i <= 11; i++) {
+    const filled = isFilled(i);
+    document.getElementById('sec' + i).classList.toggle('filled', filled);
+    if (filled) count++;
+  }
+  const pct = Math.round((count / 11) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = count + ' / 11 項目入力済み';
+}
+
+// Attach listeners
+document.querySelectorAll('input[type="checkbox"], input[type="radio"]')
+  .forEach(el => el.addEventListener('change', updateProgress));
+
+// ──────────────────────────────────────────────
+// Prompt generation
+// ──────────────────────────────────────────────
+function generatePrompt() {
+  const overview      = document.getElementById('overview').value.trim();
+  const genres        = [...document.querySelectorAll('input[name="genre"]:checked')].map(e => e.value);
+  const features      = [...document.querySelectorAll('input[name="feature"]:checked')].map(e => e.value);
+  const featureOther  = document.getElementById('featureOther').value.trim();
+  const ages          = [...document.querySelectorAll('input[name="age"]:checked')].map(e => e.value);
+  const gender        = document.querySelector('input[name="gender"]:checked')?.value;
+  const tones         = [...document.querySelectorAll('input[name="tone"]:checked')].map(e => e.value);
+  const pages         = document.querySelector('input[name="pages"]:checked')?.value;
+  const screens       = [...document.querySelectorAll('input[name="screen"]:checked')].map(e => e.value);
+  const device        = document.querySelector('input[name="device"]:checked')?.value;
+  const font          = document.querySelector('input[name="font"]:checked')?.value;
+  const anim          = document.querySelector('input[name="anim"]:checked')?.value;
+  const palette       = document.querySelector('input[name="palette"]:checked')?.value;
+  const c1            = document.getElementById('c1').value;
+  const c2            = document.getElementById('c2').value;
+  const c3            = document.getElementById('c3').value;
+  const designKw      = document.getElementById('designKeyword').value.trim();
+
+  const allFeatures = [...features, ...(featureOther ? [featureOther] : [])];
+
+  let lines = [];
+  lines.push('HTMLでWebサイト・アプリを作ろうとしています。');
+  lines.push('まだアイデア段階なので、一緒に考えながら進めてほしいです。');
+  lines.push('');
+  lines.push('以下が今考えている情報です。');
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+
+  if (overview)          lines.push(`【サイトの概要】\n${overview}`);
+  if (genres.length)     lines.push(`\n【ジャンル】\n${genres.join('、')}`);
+  if (allFeatures.length)lines.push(`\n【ほしい機能】\n${allFeatures.join('、')}`);
+
+  const target = [...(ages.length ? [ages.join('・')] : []), ...(gender ? [gender] : [])];
+  if (target.length)     lines.push(`\n【ターゲット層】\n${target.join(' / ')}`);
+  if (tones.length)      lines.push(`\n【雰囲気・トンマナ】\n${tones.join('、')}`);
+
+  const pageInfo = [...(pages ? [pages] : []), ...(screens.length ? [`含まれる画面：${screens.join('、')}`] : [])];
+  if (pageInfo.length)   lines.push(`\n【画面・ページ構成】\n${pageInfo.join('\n')}`);
+
+  if (device)   lines.push(`\n【デバイス優先度】\n${device}`);
+  if (font)     lines.push(`\n【フォントの雰囲気】\n${font}`);
+  if (anim)     lines.push(`\n【アニメーション】\n${anim}`);
+
+  if (palette) {
+    lines.push(`\n【カラーパレット】\n${palette}`);
+  } else {
+    lines.push(`\n【カラーパレット（カスタム）】\nメイン：${c1}　アクセント：${c2}　背景：${c3}`);
+  }
+
+  if (designKw) lines.push(`\n【デザインのイメージ】\n${designKw}`);
+
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+  lines.push('まだ決まっていない部分もあるので、以下を教えてください：');
+  lines.push('');
+
+  // Dynamic questions
+  const questions = [];
+
+  if (overview) {
+    questions.push(`「${overview}」において、ユーザーが一番うれしい瞬間はどこだと思いますか？`);
+  } else {
+    questions.push('このサイトで、ユーザーはどんな「課題」や「面倒なこと」を解決できますか？');
+  }
+
+  if (allFeatures.length > 1) {
+    questions.push(`選んだ機能（${allFeatures.slice(0, 2).join('、')}など）の中で、最初に作るとしたら一番重要なものはどれですか？`);
+  } else if (allFeatures.length === 0) {
+    questions.push('ユーザーはこのサイト上で何をすることになりますか？（例：数字を入力する、ボタンを押す、一覧を眺める）');
+  }
+
+  if (pages === '2〜3ページ' || pages === '4ページ以上') {
+    questions.push('複数ページ構成とのことですが、各ページにどんな内容が入る予定か、簡単に教えてください。');
+  }
+
+  questions.push('参考にしたいサイト・アプリがあれば教えてください（なければ「なし」でOK）。');
+  questions.push('その他、事前に伝えておきたいこと・不安なこと・こだわりたいことがあれば何でも書いてください。');
+
+  questions.forEach((q, i) => lines.push(`${i + 1}. ${q}`));
+
+  document.getElementById('promptOutput').textContent = lines.join('\n');
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// ──────────────────────────────────────────────
+// Modal controls
+// ──────────────────────────────────────────────
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('btnCopy');
+    btn.textContent = '✅ コピーしました！';
+    setTimeout(() => btn.textContent = '📋 コピー', 2200);
+  });
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Init
+updateProgress();
+</script>
+</body>
+</html>
